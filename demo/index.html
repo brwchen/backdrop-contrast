@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Backdrop Contrast Demo</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* Simulates the macOS desktop visible through Sidle's transparent window */
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg,
+        #000 0%, #000 25%,
+        #fff 25%, #fff 50%,
+        #1a1a2e 50%, #1a1a2e 75%,
+        #f0f0f0 75%, #f0f0f0 100%
+      );
+      background-size: 200px 200px;
+    }
+
+    /* Simulates the transparent browser page overlay */
+    #page-overlay {
+      position: fixed;
+      inset: 0;
+      background: transparent;
+      padding: 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      pointer-events: none;
+    }
+
+    .content-block {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    /* Engine toggle */
+    #controls {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 9999;
+      display: flex;
+      gap: 8px;
+    }
+
+    button {
+      padding: 8px 16px;
+      border: 2px solid #666;
+      background: rgba(255,255,255,0.8);
+      cursor: pointer;
+      border-radius: 4px;
+      font-size: 14px;
+      pointer-events: auto;
+    }
+  </style>
+</head>
+<body>
+
+<div id="controls">
+  <button id="btn-install">Enable Contrast Engine</button>
+  <button id="btn-uninstall">Disable</button>
+</div>
+
+<div id="page-overlay">
+  <div class="content-block">
+    <h1>Backdrop Contrast Demo</h1>
+    <p>This text should be readable on any background.</p>
+    <p>The same text, same color, adapts per-pixel based on what's behind it.</p>
+  </div>
+
+  <div class="content-block">
+    <h2>Section Header</h2>
+    <p>Notice how text changes color as it crosses the black and white regions of the background.</p>
+    <a href="#">A link that also adapts</a>
+  </div>
+
+  <div class="content-block">
+    <h3>How it works</h3>
+    <p>mix-blend-mode: difference on white text computes: <code>white XOR background_pixel</code></p>
+    <p>Black bg → white result. White bg → black result. No JS per-pixel sampling needed.</p>
+  </div>
+
+  <div class="content-block">
+    <blockquote>
+      "Per-pixel contrast adaptation with zero CPU cost — handled entirely by the GPU compositor."
+    </blockquote>
+  </div>
+</div>
+
+<script type="module">
+  import { BackdropContrastEngine } from '../src/index.ts';
+
+  const engine = new BackdropContrastEngine();
+
+  // For demo: capture the body's background as a canvas image
+  async function captureBackground() {
+    const canvas = document.createElement('canvas');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const ctx = canvas.getContext('2d');
+
+    // Recreate the CSS gradient onto canvas (demo approximation)
+    const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+    grad.addColorStop(0, '#000');
+    grad.addColorStop(0.25, '#000');
+    grad.addColorStop(0.25, '#fff');
+    grad.addColorStop(0.5, '#fff');
+    grad.addColorStop(0.5, '#1a1a2e');
+    grad.addColorStop(0.75, '#1a1a2e');
+    grad.addColorStop(0.75, '#f0f0f0');
+    grad.addColorStop(1, '#f0f0f0');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    return canvas.toDataURL('image/png');
+  }
+
+  document.getElementById('btn-install').addEventListener('click', async () => {
+    const image = await captureBackground();
+    engine.install({ image, offsetX: 0, offsetY: 0 });
+  });
+
+  document.getElementById('btn-uninstall').addEventListener('click', () => {
+    engine.uninstall();
+  });
+</script>
+</body>
+</html>
